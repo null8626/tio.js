@@ -25,17 +25,17 @@ jobs:
       - name: Run tests
         run: node scripts/coverage.mjs
       - name: Upload coverage results to Codecov
-        if: ${{ github.event_name != 'pull_request' }}
+        if: github.event_name != 'pull_request'
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
       - name: Upload coverage results to Codecov
-        if: ${{ github.event_name != 'pull_request' }}
+        if: github.event_name != 'pull_request'
         uses: codecov/test-results-action@v1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
       - name: Upload coverage results to Codacy
-        if: ${{ github.event_name != 'pull_request' }}
+        if: github.event_name != 'pull_request'
         uses: codacy/codacy-coverage-reporter-action@v1
         with:
           coverage-reports: coverage/lcov.info
@@ -45,7 +45,7 @@ jobs:
       - name: Lint files
         run: npm run lint
       - name: Import GPG key
-        if: ${{ github.event_name != 'pull_request' }}
+        if: github.event_name != 'pull_request'
         uses: crazy-max/ghaction-import-gpg@v7
         with:
           gpg_private_key: ${{ secrets.CI_GPG_PRIVATE_KEY }}
@@ -53,7 +53,7 @@ jobs:
           git_user_signingkey: true
           git_commit_gpgsign: true
       - name: Push new commit
-        if: ${{ github.event_name == 'workflow_dispatch' }}
+        if: github.event_name == 'workflow_dispatch'
         uses: EndBug/add-and-commit@v11
         with:
           commit: -S
@@ -61,7 +61,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Override HEAD commit
-        if: ${{ github.event_name != 'pull_request' && github.event_name != 'workflow_dispatch' }}
+        if: github.event_name != 'pull_request' && github.event_name != 'workflow_dispatch'
         uses: EndBug/add-and-commit@v11
         with:
           commit: -S --amend --no-edit --no-reset-author
