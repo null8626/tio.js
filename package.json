@@ -1,6 +1,6 @@
 {
   "name": "tio.js",
-  "version": "4.1.0",
+  "version": "4.1.1",
   "description": "Evaluate code in a sandboxed environment everywhere with TryItOnline.",
   "main": "dist/index.js",
   "typings": "typings.d.ts",
@@ -28,16 +28,16 @@
   },
   "homepage": "https://github.com/null8626/tio.js#readme",
   "devDependencies": {
-    "@stylistic/eslint-plugin": "^6.1.0",
-    "@types/node": "^26.6.11",
-    "@typescript-eslint/eslint-plugin": "^8.75.0",
-    "@typescript-eslint/parser": "^8.75.0",
+    "@stylistic/eslint-plugin": "^6.1.1",
+    "@types/node": "^26.6.12",
+    "@typescript-eslint/eslint-plugin": "^8.77.0",
+    "@typescript-eslint/parser": "^8.77.0",
     "c8": "^12.0.0",
-    "eslint": "^10.16.0",
-    "eslint-plugin-jsdoc": "^65.7.5",
-    "globals": "^17.15.0",
-    "prettier": "^3.10.2",
-    "tsx": "^4.23.15",
+    "eslint": "^10.17.0",
+    "eslint-plugin-jsdoc": "^65.9.3",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3"
   },
   "engines": {
