@@ -20,9 +20,13 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: latest
+      - name: Setup PNPM
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12
       - name: Install dependencies
-        run: npm i --save-dev
+        run: pnpm i --save-dev
       - name: Build
         run: npx tsc
       - name: Publish
-        run: npm publish --provenance
+        run: pnpm publish --provenance

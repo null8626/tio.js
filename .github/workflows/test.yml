@@ -20,8 +20,12 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: latest
+      - name: Setup PNPM
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12
       - name: Install dependencies
-        run: npm i --save-dev
+        run: pnpm i --save-dev
       - name: Run tests
         run: node scripts/coverage.mjs
       - name: Upload coverage results to Codecov
@@ -41,9 +45,9 @@ jobs:
           coverage-reports: coverage/lcov.info
           project-token: ${{ secrets.CODACY_PROJECT_TOKEN }}
       - name: Pretty files
-        run: npm run prettier
+        run: pnpm run prettier
       - name: Lint files
-        run: npm run lint
+        run: pnpm run lint
       - name: Import GPG key
         if: github.event_name != 'pull_request'
         uses: crazy-max/ghaction-import-gpg@v7

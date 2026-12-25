@@ -1,6 +1,10 @@
-package-lock.json
-node_modules
-junit.xml
-coverage/
+**/.pnpm-store/
+.pnpm-debug.log*
 codecov*
+coverage/
 dist/
+junit.xml
+node_modules/
+package-lock.json
+pnpm-lock.yaml
+pnpm-workspace.yaml
