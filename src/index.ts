@@ -7,7 +7,7 @@
  * @copyright Copyright (c) 2021-2027 null8626
  * @license MIT
  * @author null8626
- * @version 4.1.1
+ * @version 5.0.0
  */
 
 import { Timeout, request, validStringArray } from './util.js'

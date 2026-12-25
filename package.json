@@ -1,6 +1,6 @@
 {
   "name": "tio.js",
-  "version": "4.1.1",
+  "version": "5.0.0",
   "description": "Evaluate code in a sandboxed environment everywhere with TryItOnline.",
   "keywords": [
     "eval",
