@@ -8,6 +8,7 @@ scripts/
 src/
 tio.test.ts
 tsconfig.json
+.editorconfig
 .github/
 .gitattributes
 .prettierignore
