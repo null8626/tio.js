@@ -1,12 +1,8 @@
-import { deepStrictEqual, rejects, throws, strictEqual } from 'node:assert'
+import { deepStrictEqual, rejects, strictEqual, throws } from 'node:assert'
 import { it } from 'node:test'
 import tio from './src/index'
 
-function testTioAttribute<T>(
-  key: string,
-  defaultVariation: T,
-  newVariation: T
-) {
+function testTioAttribute<T>(key: string, defaultVariation: T, newVariation: T): void {
   deepStrictEqual((tio as any)[key], defaultVariation)
   ;(tio as any)[key] = newVariation
 
@@ -19,22 +15,24 @@ it('works with the timeout option', async () => {
 
   const invalidValues = [NaN, 0, -5, 'test', null, undefined]
 
-  for (const invalidValue of invalidValues) {
-    await rejects(
-      () =>
-        tio("console.log('Hello, World!');", {
-          timeout: invalidValue as any
-        }),
-      { name: 'TioError' }
-    )
+  await Promise.all(
+    invalidValues.map(async invalidValue => {
+      await rejects(
+        () =>
+          tio("console.log('Hello, World!');", {
+            timeout: invalidValue as any
+          }),
+        { name: 'TioError' }
+      )
 
-    throws(
-      () => {
-        tio.defaultTimeout = invalidValue as any
-      },
-      { name: 'TioError' }
-    )
-  }
+      throws(
+        () => {
+          tio.defaultTimeout = invalidValue as any
+        },
+        { name: 'TioError' }
+      )
+    })
+  )
 })
 
 it('works with the language option', async () => {
@@ -42,57 +40,62 @@ it('works with the language option', async () => {
 
   const invalidValues = [0, 'test', null, undefined]
 
-  for (const invalidValue of invalidValues) {
-    await rejects(
-      () =>
-        tio("console.log('Hello, World!');", {
-          language: invalidValue as any
-        }),
-      { name: 'TioError' }
-    )
-
-    throws(
-      () => {
-        tio.defaultLanguage = invalidValue as any
-      },
-      { name: 'TioError' }
-    )
-  }
-})
-
-it('works with the cflags and argv options', async () => {
-  const invalidValues = [
-    0,
-    'test',
-    null,
-    undefined,
-    {},
-    [''],
-    ['hello', '', 'world'],
-    ['hello', 2, 'world'],
-    [undefined, null, 'hello']
-  ]
-  const options = ['cflags', 'argv']
-
-  for (const option of options) {
-    const defaultOptionKey = `default${option.replace(/\b\w/g, char => char.toUpperCase())}`
-
-    testTioAttribute(defaultOptionKey, [], ['test', 'test 2'])
-
-    for (const invalidValue of invalidValues) {
+  await Promise.all(
+    invalidValues.map(async invalidValue => {
       await rejects(
-        () => tio("console.log('Hello, World!');", { [option]: invalidValue }),
+        () =>
+          tio("console.log('Hello, World!');", {
+            language: invalidValue as any
+          }),
         { name: 'TioError' }
       )
 
       throws(
         () => {
-          ;(tio as any)[defaultOptionKey] = invalidValue
+          tio.defaultLanguage = invalidValue as any
         },
         { name: 'TioError' }
       )
-    }
-  }
+    })
+  )
+})
+
+it('works with the cflags and argv options', async () => {
+  const invalidValues = [
+      0,
+      'test',
+      null,
+      undefined,
+      {},
+      [''],
+      ['hello', '', 'world'],
+      ['hello', 2, 'world'],
+      [undefined, null, 'hello']
+    ],
+    options = ['cflags', 'argv']
+
+  await Promise.all(
+    options.map(async option => {
+      const defaultOptionKey = `default${option.replace(/\b\w/g, char => char.toUpperCase())}`
+
+      testTioAttribute(defaultOptionKey, [], ['test', 'test 2'])
+
+      await Promise.all(
+        invalidValues.map(async invalidValue => {
+          await rejects(() => tio("console.log('Hello, World!');", { [option]: invalidValue }), {
+            name: 'TioError'
+          })
+
+          throws(
+            () => {
+              ;(tio as any)[defaultOptionKey] = invalidValue
+            },
+            { name: 'TioError' }
+          )
+        })
+      )
+    })
+  )
 })
 
 it('outputs "Hello, World!" in JavaScript', async () => {
@@ -124,23 +127,19 @@ it('works with custom compiler flags', async () => {
     #[cfg(feature = "something")]
     println!("this will be printed");
   }
-  `
-
-  const { output } = await tio(code, {
-    language: 'rust',
-    cflags: ['--cfg', 'feature="something"']
-  })
+  `,
+    { output } = await tio(code, {
+      cflags: ['--cfg', 'feature="something"'],
+      language: 'rust'
+    })
 
   strictEqual(output, 'this will be printed\n')
 })
 
 it('works with custom command-line arguments', async () => {
-  const { output } = await tio(
-    'console.log(process.argv.slice(2).join(", "))',
-    {
-      argv: ['Hello', 'World!']
-    }
-  )
+  const { output } = await tio('console.log(process.argv.slice(2).join(", "))', {
+    argv: ['Hello', 'World!']
+  })
 
   strictEqual(output, 'Hello, World!\n')
 })

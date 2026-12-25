@@ -3,15 +3,14 @@
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "dist",
+    "allowUnreachableCode": false,
     "noImplicitAny": true,
     "noImplicitOverride": true,
     "noImplicitReturns": true,
-    "allowUnreachableCode": false,
     "noUnusedParameters": true,
     "strict": true,
     "module": "nodenext",
-    "target": "esnext",
-    "esModuleInterop": true,
+    "target": "es2025",
     "moduleResolution": "nodenext",
     "sourceMap": true,
     "types": ["node"]

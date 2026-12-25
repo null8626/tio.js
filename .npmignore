@@ -3,14 +3,13 @@
 .gitattributes
 .github/
 .pnpm-debug.log*
-.prettierignore
-.prettierrc.json
 codecov*
 coverage/
 dist/*.d.ts
-eslint.config.mjs
 junit.xml
 LICENSE
+.oxfmtrc.json
+.oxlintrc.json
 pnpm-lock.yaml
 pnpm-workspace.yaml
 scripts/

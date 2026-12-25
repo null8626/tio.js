@@ -1,4 +1,4 @@
-name: Run tests and pretty files
+name: Run tests and format files
 on:
   push:
     branches: [master]
@@ -9,7 +9,7 @@ on:
   workflow_dispatch: null
 jobs:
   test:
-    name: Run tests and pretty files
+    name: Run tests and format files
     runs-on: ubuntu-latest
     steps:
       - name: Clone repository
@@ -25,7 +25,7 @@ jobs:
         with:
           version: 12
       - name: Install dependencies
-        run: pnpm i --save-dev
+        run: pnpm i
       - name: Run tests
         run: node scripts/coverage.mjs
       - name: Upload coverage results to Codecov
@@ -33,19 +33,21 @@ jobs:
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-      - name: Upload coverage results to Codecov
+          report_type: coverage
+      - name: Upload test results to Codecov
         if: github.event_name != 'pull_request'
-        uses: codecov/test-results-action@v1
+        uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
+          report_type: test_results
       - name: Upload coverage results to Codacy
         if: github.event_name != 'pull_request'
         uses: codacy/codacy-coverage-reporter-action@v1
         with:
           coverage-reports: coverage/lcov.info
           project-token: ${{ secrets.CODACY_PROJECT_TOKEN }}
-      - name: Pretty files
-        run: pnpm run prettier
+      - name: Format files
+        run: pnpm run format
       - name: Lint files
         run: pnpm run lint
       - name: Import GPG key

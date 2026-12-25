@@ -1,0 +1,8 @@
+allowBuilds:
+  esbuild: true
+minimumReleaseAgeExclude:
+  - '@isaacs/nonrecursive-glob-match@1.1.11'
+  - glob@15.0.12
+  - minimatch@11.0.23
+overrides:
+  'test-exclude>glob': '^15.0.12'

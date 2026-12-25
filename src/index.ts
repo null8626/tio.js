@@ -10,40 +10,36 @@
  * @version 4.1.1
  */
 
+import { Timeout, request, validStringArray } from './util.js'
+import type { Tio, TioLanguage, TioOptions, TioResponse } from '../typings.d.ts'
 import { deflateRaw, gunzip } from 'node:zlib'
 import { inspect, promisify } from 'node:util'
+import { TioError } from './error.js'
+import languages from './languages.js'
 import { randomBytes } from 'node:crypto'
 
-import type { Tio, TioLanguage, TioOptions, TioResponse } from '../typings.d.ts'
-import { validStringArray, request, Timeout } from './util.js'
-import { TioError, type TioHttpError } from './error.js'
-import languages from './languages.js'
-
-const SCRIPT_REGEX =
-  /<script src="(\/static\/[0-9a-f]+-frontend\.js)" defer><\/script>/
-const RUNURL_REGEX = /^var runURL = "\/cgi-bin\/static\/([^"]+)";$/m
 const DEBUG_REGEX =
-  /([\s\S]*)Real time: ([\d.]+) s\nUser time: ([\d.]+) s\nSys\. time: ([\d.]+) s\nCPU share: ([\d.]+) %\nExit code: (\d+)$/
+    /(?<debug>[\s\S]*)Real time: (?<realTime>[\d.]+) s\nUser time: (?<userTime>[\d.]+) s\nSys\. time: (?<sysTime>[\d.]+) s\nCPU share: (?<CPUshare>[\d.]+) %\nExit code: (?<exitCode>\d+)$/u,
+  RUNURL_REGEX = /^var runURL = "\/cgi-bin\/static\/(?<runHash>[^"]+)";$/mu,
+  SCRIPT_REGEX = /<script src="(?<scriptURL>\/static\/[0-9a-f]+-frontend\.js)" defer><\/script>/u,
+  deflateRawAsync = promisify(deflateRaw),
+  gunzipAsync = promisify(gunzip)
 
-const deflateRawAsync = promisify(deflateRaw)
-const gunzipAsync = promisify(gunzip)
-
-let runURL: string | null = null
-let nextRefresh = 0
-
-let defaultLanguage: TioLanguage = 'javascript-node'
-let defaultTimeout = Number.POSITIVE_INFINITY
-let defaultCflags: string[] = []
-let defaultArgv: string[] = []
-let refreshTimeout = 0
+let defaultLanguage: TioLanguage = 'javascript-node',
+  nextRefresh = 0,
+  runHash: string | null = null,
+  defaultTimeout = Number.POSITIVE_INFINITY,
+  defaultCflags: string[] = [],
+  defaultArgv: string[] = [],
+  refreshTimeout = 0
 
 async function prepare(): Promise<void> {
-  if (runURL !== null && Date.now() < nextRefresh) {
+  if (runHash !== null && Date.now() < nextRefresh) {
     return
   }
 
-  const scrapeResponse = await (await request('/')).text()
-  const frontendJSURL = scrapeResponse.match(SCRIPT_REGEX)?.[1]
+  const scrapeResponse = await (await request('/')).text(),
+    frontendJSURL = SCRIPT_REGEX.exec(scrapeResponse)?.groups?.scriptURL
 
   /* node:coverage ignore next 5 */
   if (frontendJSURL === undefined) {
@@ -55,9 +51,8 @@ async function prepare(): Promise<void> {
   const frontendJSResponse = await request(frontendJSURL)
   refreshTimeout =
     parseInt(
-      frontendJSResponse.headers
-        .get('Cache-Control')
-        ?.match(/max-age=(\d+)/)?.[1]!,
+      /max-age=(?<maxAge>\d+)/u.exec(frontendJSResponse.headers.get('Cache-Control')!)!.groups!
+        .maxAge,
       10
     ) * 1000
 
@@ -68,18 +63,17 @@ async function prepare(): Promise<void> {
     )
   }
 
-  const frontendJS = await frontendJSResponse.text()
-
-  const newRunURL = frontendJS.match(RUNURL_REGEX)?.[1]
+  const frontendJS = await frontendJSResponse.text(),
+    newRunHash = RUNURL_REGEX.exec(frontendJS)?.groups?.runHash
 
   /* node:coverage ignore next 5 */
-  if (newRunURL === undefined) {
+  if (newRunHash === undefined) {
     throw new TioError(
       'An error occurred while scraping tio.run. Please try again later or report this bug to the developer.'
     )
   }
 
-  runURL = newRunURL
+  runHash = newRunHash
   nextRefresh = Date.now() + refreshTimeout
 }
 
@@ -89,41 +83,38 @@ async function evaluate(
   ab: AbortController,
   tm: Timeout
 ): Promise<string | null> {
-  const cflags = options.cflags!.map(f => `${f}\0`).join('')
-  const argv = options.argv!.map(a => `${a}\0`).join('')
+  const cflags = options.cflags!.map(f => `${f}\0`).join(''),
+    argv = options.argv!.map(a => `${a}\0`).join('')
 
   try {
     const response = await request(
-      `/cgi-bin/static/${runURL}/${randomBytes(16).toString('hex')}`,
-      {
-        method: 'POST',
-        body: new Uint8Array(
-          await deflateRawAsync(
-            `Vargs\0${
-              options.argv!.length
-            }\0${argv}Vlang\0\x31\0${options.language!}\0VTIO_CFLAGS\0${
-              options.cflags!.length
-            }\0${cflags}VTIO_OPTIONS\0\x30\0F.code.tio\0${
-              code.length
-            }\0${code}F.input.tio\0\x30\0R`,
-            { level: 9 }
-          )
-        ),
-        signal: ab.signal
-      }
-    )
-
-    const reader = response.body?.getReader()
-
-    const chunks: Uint8Array[] = []
+        `/cgi-bin/static/${runHash}/${randomBytes(16).toString('hex')}`,
+        {
+          body: new Uint8Array(
+            await deflateRawAsync(
+              `Vargs\0${
+                options.argv!.length
+              }\0${argv}Vlang\0\x31\0${options.language!}\0VTIO_CFLAGS\0${
+                options.cflags!.length
+              }\0${cflags}VTIO_OPTIONS\0\x30\0F.code.tio\0${
+                code.length
+              }\0${code}F.input.tio\0\x30\0R`,
+              { level: 9 }
+            )
+          ),
+          method: 'POST',
+          signal: ab.signal
+        }
+      ),
+      reader = response.body?.getReader(),
+      chunks: Uint8Array[] = []
     let total = 0
 
     if (reader) {
       let data: ReadableStreamReadResult<Uint8Array> | null
 
-      while (
-        (data = await Promise.race([reader.read(), tm.promise])) !== null
-      ) {
+      // oxlint-disable-next-line eslint/no-await-in-loop
+      while ((data = await Promise.race([reader.read(), tm.promise])) !== null) {
         if (data.done) {
           const rawResult = new Uint8Array(total)
           let offset = 0
@@ -134,6 +125,7 @@ async function evaluate(
             offset += chunk.length
           }
 
+          // oxlint-disable-next-line eslint/no-await-in-loop
           return (await gunzipAsync(rawResult)).toString()
         }
 
@@ -141,9 +133,11 @@ async function evaluate(
         total += data.value.length
       }
 
+      // oxlint-disable-next-line eslint/no-void
       void reader.cancel()
-    } /* node:coverage ignore next 5 */
+    } /* node:coverage ignore next 6 */ // oxlint-disable-next-line typescript/no-explicit-any
   } catch (err: any) {
+    // oxlint-disable-next-line typescript/no-unsafe-member-access
     if (err.name !== 'AbortError') {
       throw err
     }
@@ -182,7 +176,7 @@ async function evaluate(
  * @returns {Promise<TioResponse>} The evaluated response.
  * @async
  * @throws {TioError} The user supplied invalid arguments or the client couldn't scrape tio.run.
- * @throws {TioHttpError} The client received an invalid HTTP response from the tio.run servers. This is usually not expected.
+ * @throws {import('./error.js').TioHttpError} The client received an invalid HTTP response from the tio.run servers. This is usually not expected.
  * @public
  * @see {@link https://github.com/null8626/tio.js#examples}
  * @example await tio('console.log("Hello, World!");')
@@ -190,105 +184,119 @@ async function evaluate(
  * @example await tio('console.log("Hello, World!");', { timeout: 2000 })
  * @example await tio('console.log(process.argv.slice(2).join(", "));', { argv: ['Hello', 'World!'] })
  */
-const tio: Tio = (async (
-  code: string,
-  options?: TioOptions
-): Promise<TioResponse> => {
-  options ??= {}
+const tio: Tio = (async (code: string, options?: TioOptions): Promise<TioResponse> => {
+  let specifiedOptions = options ?? {}
 
   if (
-    'timeout' in options &&
-    options.timeout !== Number.POSITIVE_INFINITY &&
-    (!Number.isSafeInteger(options.timeout) || options.timeout! < 500)
+    'timeout' in specifiedOptions &&
+    specifiedOptions.timeout !== Number.POSITIVE_INFINITY &&
+    (!Number.isSafeInteger(specifiedOptions.timeout) || specifiedOptions.timeout! < 500)
   ) {
     throw new TioError(
       `Timeout must be a valid integer and it's value must be 500 or greater. Got ${inspect(
-        options.timeout
+        specifiedOptions.timeout
       )}`
     )
   } else if (
-    'language' in options &&
-    options.language !== defaultLanguage &&
-    !languages.includes(options.language!)
+    'language' in specifiedOptions &&
+    specifiedOptions.language !== defaultLanguage &&
+    !languages.includes(specifiedOptions.language!)
   ) {
     throw new TioError(
       `Unsupported/invalid language ID provided (Got ${inspect(
-        options.language
+        specifiedOptions.language
       )}), a list of supported language IDs can be seen in \`tio.languages\`.`
     )
-  } else if ('cflags' in options && !validStringArray(options.cflags)) {
+  } else if ('cflags' in specifiedOptions && !validStringArray(specifiedOptions.cflags)) {
     throw new TioError(
-      `Compiler flags must be a valid array of strings. Got ${inspect(
-        options.cflags
-      )}`
+      `Compiler flags must be a valid array of strings. Got ${inspect(specifiedOptions.cflags)}`
     )
-  } else if ('argv' in options && !validStringArray(options.argv)) {
+  } else if ('argv' in specifiedOptions && !validStringArray(specifiedOptions.argv)) {
     throw new TioError(
-      `Command-line arguments must be a valid array of strings. Got ${inspect(
-        options.argv
-      )}`
+      `Command-line arguments must be a valid array of strings. Got ${inspect(specifiedOptions.argv)}`
     )
   }
 
-  options = Object.assign(
-    {
-      language: defaultLanguage,
-      timeout: defaultTimeout,
-      cflags: defaultCflags,
-      argv: defaultArgv
-    },
-    options
-  )
+  specifiedOptions = {
+    argv: defaultArgv,
+    cflags: defaultCflags,
+    language: defaultLanguage,
+    timeout: defaultTimeout,
+    ...specifiedOptions
+  }
 
   await prepare()
 
-  const ab = new AbortController()
-
-  const result = await evaluate(
-    code,
-    options,
-    ab,
-    new Timeout(ab, options.timeout)
-  )
+  const ab = new AbortController(),
+    result = await evaluate(code, specifiedOptions, ab, new Timeout(ab, specifiedOptions.timeout))
 
   ab.abort()
 
   if (result === null) {
-    const timeoutInSecs = options.timeout! / 1000
+    const timeoutInSecs = specifiedOptions.timeout! / 1000
 
     return Object.freeze({
-      output: `Request timed out after ${options.timeout}ms`,
-      timedOut: true,
-      realTime: timeoutInSecs,
-      userTime: timeoutInSecs,
-      sysTime: timeoutInSecs,
       CPUshare: 0,
-      exitCode: 124
+      exitCode: 124,
+      output: `Request timed out after ${specifiedOptions.timeout}ms`,
+      realTime: timeoutInSecs,
+      sysTime: timeoutInSecs,
+      timedOut: true,
+      userTime: timeoutInSecs
     })
   }
 
-  const s = result.substring(16).split(result.substring(0, 16))
-  const [debug, realTime, userTime, sysTime, CPUshare, exitCode] = s[1]
-    .match(DEBUG_REGEX)!
-    .slice(1)
+  const s = result.substring(16).split(result.substring(0, 16)),
+    m = DEBUG_REGEX.exec(s[1])
 
   return Object.freeze({
-    output: s[0] || debug,
+    CPUshare: parseFloat(m!.groups!.CPUshare),
+    exitCode: parseInt(m!.groups!.exitCode, 10),
+    output: s[0] || m!.groups!.debug,
+    realTime: parseFloat(m!.groups!.realTime),
+    sysTime: parseFloat(m!.groups!.sysTime),
     timedOut: false,
-    realTime: parseFloat(realTime),
-    userTime: parseFloat(userTime),
-    sysTime: parseFloat(sysTime),
-    CPUshare: parseFloat(CPUshare),
-    exitCode: parseInt(exitCode, 10)
+    userTime: parseFloat(m!.groups!.userTime)
   })
 }) as Tio
 
 Object.defineProperties(tio, {
-  languages: {
+  defaultArgv: {
     configurable: false,
     enumerable: true,
-    writable: false,
-    value: languages
+
+    get(): string[] {
+      return defaultArgv
+    },
+
+    set(argv: string[]) {
+      if (!validStringArray(argv)) {
+        throw new TioError(
+          `Command-line arguments must be a valid array of strings. Got ${inspect(argv)}`
+        )
+      }
+
+      defaultArgv = argv
+    }
+  },
+
+  defaultCflags: {
+    configurable: false,
+    enumerable: true,
+
+    get(): string[] {
+      return defaultCflags
+    },
+
+    set(cflags: string[]) {
+      if (!validStringArray(cflags)) {
+        throw new TioError(
+          `Compiler flags must be a valid array of strings. Got ${inspect(cflags)}`
+        )
+      }
+
+      defaultCflags = cflags
+    }
   },
 
   defaultLanguage: {
@@ -334,66 +342,11 @@ Object.defineProperties(tio, {
     }
   },
 
-  defaultCflags: {
+  languages: {
     configurable: false,
     enumerable: true,
-
-    get(): string[] {
-      return defaultCflags
-    },
-
-    set(cflags: string[]) {
-      if (!validStringArray(cflags)) {
-        throw new TioError(
-          `Compiler flags must be a valid array of strings. Got ${inspect(
-            cflags
-          )}`
-        )
-      }
-
-      defaultCflags = cflags
-    }
-  },
-
-  defaultArgv: {
-    configurable: false,
-    enumerable: true,
-
-    get(): string[] {
-      return defaultArgv
-    },
-
-    set(argv: string[]) {
-      if (!validStringArray(argv)) {
-        throw new TioError(
-          `Command-line arguments must be a valid array of strings. Got ${inspect(
-            argv
-          )}`
-        )
-      }
-
-      defaultArgv = argv
-    }
-  },
-
-  /* node:coverage ignore next 18 */
-  refreshTimeout: {
-    configurable: false,
-    enumerable: true,
-
-    get(): number {
-      console.warn(
-        "[DEPRECATED] refreshTimeout is deprecated. tio.js now only depends on tio.run's Cache-Control response header."
-      )
-
-      return refreshTimeout
-    },
-
-    set(_timeout: number) {
-      console.warn(
-        "[DEPRECATED] refreshTimeout is deprecated. tio.js now only depends on tio.run's Cache-Control response header."
-      )
-    }
+    value: languages,
+    writable: false
   }
 })
 

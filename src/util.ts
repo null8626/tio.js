@@ -4,16 +4,10 @@
 import { TioHttpError } from './error.js'
 
 export function validStringArray(arr?: string[]): boolean {
-  return (
-    Array.isArray(arr) &&
-    arr.every(elem => typeof elem === 'string' && elem.length)
-  )
+  return Array.isArray(arr) && arr.every(elem => typeof elem === 'string' && elem.length)
 }
 
-export async function request(
-  path: string,
-  options?: RequestInit
-): Promise<Response> {
+export async function request(path: string, options?: RequestInit): Promise<Response> {
   const response: Response = await fetch(`https://tio.run${path}`, options)
 
   /* node:coverage ignore next 3 */
@@ -26,9 +20,9 @@ export async function request(
 
 export class Timeout {
   #timeout: NodeJS.Timeout | null
-  readonly promise: Promise<null>
+  public readonly promise: Promise<null>
 
-  constructor(ab: AbortController, tm?: number) {
+  public constructor(ab: AbortController, tm?: number) {
     this.#timeout = null
     this.promise = new Promise(resolve => {
       ab.signal.addEventListener('abort', () => {
@@ -41,7 +35,7 @@ export class Timeout {
         resolve(null)
       })
 
-      if (tm && tm !== Number.POSITIVE_INFINITY) {
+      if (tm !== undefined && tm !== Number.POSITIVE_INFINITY) {
         this.#timeout = setTimeout(() => {
           resolve(null)
         }, tm)

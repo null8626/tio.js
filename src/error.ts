@@ -7,7 +7,7 @@
  * @public
  */
 export class TioError extends Error {
-  constructor(message: string) {
+  public constructor(message: string) {
     super(message)
 
     this.name = 'TioError'
@@ -23,10 +23,10 @@ export class TioError extends Error {
  * @public
  */
 export class TioHttpError extends TioError {
-  status: number
-  statusText: string
+  public readonly status: number
+  public readonly statusText: string
 
-  constructor(response: Response) {
+  public constructor(response: Response) {
     super(`[HTTP ${response.status}: ${response.statusText}]`)
 
     this.status = response.status

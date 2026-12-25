@@ -2,50 +2,53 @@
   "name": "tio.js",
   "version": "4.1.1",
   "description": "Evaluate code in a sandboxed environment everywhere with TryItOnline.",
-  "main": "dist/index.js",
-  "typings": "typings.d.ts",
-  "scripts": {
-    "lint": "eslint --fix",
-    "prettier": "prettier src/**/*.ts scripts/*.mjs --write",
-    "test": "node --import tsx --test tio.test.ts"
+  "keywords": [
+    "eval",
+    "sandbox",
+    "tio",
+    "try-it-online"
+  ],
+  "homepage": "https://github.com/null8626/tio.js#readme",
+  "bugs": {
+    "url": "https://github.com/null8626/tio.js/issues"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "null8626"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/null8626/tio.js.git"
   },
-  "keywords": [
-    "tio",
-    "eval",
-    "try-it-online",
-    "sandbox"
-  ],
-  "author": {
-    "name": "null8626"
-  },
-  "license": "MIT",
-  "bugs": {
-    "url": "https://github.com/null8626/tio.js/issues"
-  },
-  "homepage": "https://github.com/null8626/tio.js#readme",
-  "devDependencies": {
-    "@stylistic/eslint-plugin": "^6.1.1",
-    "@types/node": "^26.6.12",
-    "@typescript-eslint/eslint-plugin": "^8.77.0",
-    "@typescript-eslint/parser": "^8.77.0",
-    "c8": "^12.0.0",
-    "eslint": "^10.17.0",
-    "eslint-plugin-jsdoc": "^65.9.3",
-    "globals": "^17.15.1",
-    "prettier": "^3.10.3",
-    "tsx": "^4.23.16",
-    "typescript": "^6.0.3"
-  },
-  "engines": {
-    "node": ">= 20"
-  },
-  "type": "module",
   "funding": [
     "https://github.com/sponsors/null8626",
     "https://ko-fi.com/null8626"
-  ]
+  ],
+  "type": "module",
+  "main": "dist/index.js",
+  "typings": "typings.d.ts",
+  "scripts": {
+    "lint": "oxlint --fix",
+    "format": "oxfmt",
+    "test": "node --import tsx --test tio.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "c8": "^12.0.0",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "tsrs": "^7.1.0",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3"
+  },
+  "overrides": {
+    "c8": {
+      "test-exclude": {
+        "glob": "^15.0.12"
+      }
+    }
+  },
+  "engines": {
+    "node": ">= 20"
+  }
 }

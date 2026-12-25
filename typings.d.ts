@@ -682,10 +682,10 @@ export type TioLanguage =
   | 'zsh'
 
 export interface TioOptions {
-  language?: TioLanguage
-  timeout?: number
-  cflags?: string[]
-  argv?: string[]
+  readonly language?: TioLanguage
+  readonly timeout?: number
+  readonly cflags?: string[]
+  readonly argv?: string[]
 }
 
 export interface TioResponse {
@@ -704,6 +704,4 @@ export interface Tio {
   defaultTimeout: number
   defaultCflags: string[]
   defaultArgv: string[]
-  /** @deprecated tio.js now only depends on tio.run's Cache-Control response header. */
-  refreshTimeout: number
 }

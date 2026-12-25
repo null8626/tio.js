@@ -1,0 +1,124 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "pedantic": "error",
+    "perf": "error",
+    "style": "error",
+    "restriction": "error",
+    "nursery": "error"
+  },
+  "env": {
+    "node": true,
+    "es2025": true
+  },
+  "ignorePatterns": ["coverage/**"],
+  "options": {
+    "typeAware": true
+  },
+  "overrides": [
+    {
+      "files": ["scripts/**"],
+      "rules": {
+        "no-console": "allow",
+        "no-unsafe-assignment": "allow",
+        "no-unsafe-call": "allow",
+        "no-unsafe-member-access": "allow"
+      }
+    },
+    {
+      "files": ["tio.test.ts"],
+      "rules": {
+        "no-explicit-any": "allow",
+        "no-unsafe-assignment": "allow",
+        "no-unsafe-call": "allow",
+        "no-unsafe-member-access": "allow",
+        "require-unicode-regexp": "allow"
+      }
+    }
+  ],
+  "plugins": ["jsdoc", "typescript"],
+  "rules": {
+    "capitalized-comments": [
+      "error",
+      "always",
+      {
+        "ignorePattern": "node:coverage"
+      }
+    ],
+    "func-style": ["error", "declaration"],
+    "id-length": "allow",
+    "init-declarations": "allow",
+    "max-classes-per-file": "allow",
+    "max-depth": ["error", 5],
+    "max-lines": "allow",
+    "max-lines-per-function": "allow",
+    "max-params": ["error", 5],
+    "max-statements": "allow",
+    "no-inline-comments": "allow",
+    "no-magic-numbers": "allow",
+    "no-non-null-assertion": "allow",
+    "no-restricted-globals": [
+      "error",
+      {
+        "name": "__filename",
+        "message": "Use import.meta.url instead"
+      },
+      {
+        "name": "__dirname",
+        "message": "Not available in ESM"
+      },
+      {
+        "name": "exports",
+        "message": "Not available in ESM"
+      },
+      {
+        "name": "module",
+        "message": "Not available in ESM"
+      },
+      {
+        "name": "require",
+        "message": "Use import instead"
+      },
+      {
+        "name": "Buffer",
+        "message": "Import Buffer instead of using the global"
+      },
+      {
+        "name": "process",
+        "message": "Import process instead of using the global"
+      }
+    ],
+    "no-undefined": "allow",
+    "no-unsafe-type-assertion": "allow",
+    "one-var": "allow",
+    "prefer-readonly-parameter-types": "allow",
+    "promise-function-async": "allow",
+    "sort-vars": "allow",
+    "strict-boolean-expressions": "allow",
+    "typescript/array-type": [
+      "error",
+      {
+        "default": "array",
+        "readonly": "array"
+      }
+    ],
+    "typescript/class-literal-property-style": ["error", "fields"],
+    "typescript/consistent-indexed-object-style": ["error", "record"],
+    "typescript/consistent-type-imports": [
+      "error",
+      {
+        "fixStyle": "inline-type-imports"
+      }
+    ],
+    "typescript/method-signature-style": ["error", "property"],
+    "typescript/no-misused-promises": [
+      "error",
+      {
+        "checksConditionals": true,
+        "checksVoidReturn": false
+      }
+    ]
+  }
+}

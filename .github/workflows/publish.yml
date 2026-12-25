@@ -25,8 +25,8 @@ jobs:
         with:
           version: 12
       - name: Install dependencies
-        run: pnpm i --save-dev
+        run: pnpm i
       - name: Build
-        run: npx tsc
+        run: pnpx tsrs -p .
       - name: Publish
         run: pnpm publish --provenance
