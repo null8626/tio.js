@@ -32,14 +32,14 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: codecov/codecov-action@v7
         with:
-          token: ${{ secrets.CODECOV_TOKEN }}
           report_type: coverage
+          token: ${{ secrets.CODECOV_TOKEN }}
       - name: Upload test results to Codecov
         if: github.event_name != 'pull_request'
         uses: codecov/codecov-action@v7
         with:
-          token: ${{ secrets.CODECOV_TOKEN }}
           report_type: test_results
+          token: ${{ secrets.CODECOV_TOKEN }}
       - name: Upload coverage results to Codacy
         if: github.event_name != 'pull_request'
         uses: codacy/codacy-coverage-reporter-action@v1
