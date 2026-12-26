@@ -23,7 +23,7 @@ jobs:
       - name: Setup PNPM
         uses: pnpm/action-setup@v6
         with:
-          version: 12
+          version: latest
       - name: Install dependencies
         run: pnpm i
       - name: Build
